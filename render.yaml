@@ -1,0 +1,21 @@
+# Despliegue de un clic en Render (plan FREE) — "Blueprint".
+# La cabina y el servidor son el mismo origen; la PC empuja el corte vía /ingest.
+services:
+  - type: web
+    name: kairos-cabina
+    runtime: node
+    plan: free
+    # El repo que conectes debe tener este server.js en su raíz (sube la carpeta vps/).
+    buildCommand: ""            # sin dependencias que instalar
+    startCommand: node server.js
+    healthCheckPath: /__ping
+    envVars:
+      - key: UPLOAD_TOKEN       # secreto: lo pones tú en el panel de Render (Sync: off)
+        sync: false
+      - key: STALE_THRESHOLD_S
+        value: "7200"
+      # ── Voz (opcional): solo si quieres que Kairos hable desde la nube ──
+      - key: ELEVEN_API_KEY
+        sync: false
+      - key: ELEVEN_AGENT_ID
+        sync: false

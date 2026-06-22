@@ -1,0 +1,13 @@
+{
+  "name": "kairos-cabina-nube",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Cabina KAIROS en la nube — recibe el corte que tu PC empuja (solo salida) y lo muestra en SOLO LECTURA. Node puro, sin dependencias.",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

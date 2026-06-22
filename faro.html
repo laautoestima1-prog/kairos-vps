@@ -1,0 +1,548 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>KAIROS · El Faro</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --void:#06080F; --void-2:#080B16; --panel:#0D1320; --panel-dim:#0A0E18;
+    --line:#1B2436; --ink:#C9D4E6; --muted:#5C6A82;
+    --kairos:#F0C24B; --kairos-2:#FFD66B; --faro:#4FD6E0; --faro-2:#7CE9F1;
+    --verde:#46E08A;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{
+    font-family:'Space Grotesk',system-ui,sans-serif;
+    background:
+      radial-gradient(1200px 700px at 50% -10%, #0E1626 0%, transparent 60%),
+      radial-gradient(900px 600px at 85% 110%, #0B1320 0%, transparent 55%),
+      var(--void);
+    color:var(--ink); min-height:100vh; display:flex; flex-direction:column; overflow-x:hidden;
+  }
+  body::before{
+    content:""; position:fixed; inset:0; pointer-events:none; z-index:0;
+    background-image:
+      radial-gradient(1px 1px at 20% 30%, rgba(201,212,230,.25), transparent),
+      radial-gradient(1px 1px at 70% 60%, rgba(201,212,230,.18), transparent),
+      radial-gradient(1px 1px at 40% 80%, rgba(79,214,224,.2), transparent),
+      radial-gradient(1px 1px at 88% 22%, rgba(240,194,75,.18), transparent);
+  }
+
+  /* header */
+  header{
+    position:relative; z-index:2; display:flex; align-items:center; gap:14px;
+    padding:16px 22px; border-bottom:1px solid var(--line);
+    background:linear-gradient(180deg, rgba(13,19,32,.85), rgba(6,8,15,.4));
+    backdrop-filter:blur(6px); flex-wrap:wrap;
+  }
+  .crest{ font-size:22px; filter:drop-shadow(0 0 10px rgba(240,194,75,.6)); animation:breathe 4s ease-in-out infinite; }
+  .title{ font-weight:700; letter-spacing:.14em; font-size:15px; }
+  .title small{ color:var(--muted); font-weight:500; letter-spacing:.2em; }
+  .status-cluster{ margin-left:auto; display:flex; align-items:center; gap:16px; flex-wrap:wrap; }
+  .stat{ display:flex; align-items:center; gap:7px; font-size:11px; letter-spacing:.12em; color:var(--muted); text-transform:uppercase; }
+  .dot{ width:8px; height:8px; border-radius:50%; }
+  .dot.k{ background:var(--kairos); box-shadow:0 0 8px var(--kairos); }
+  .dot.f{ background:var(--faro); box-shadow:0 0 8px var(--faro); animation:scan 2.4s linear infinite; }
+  .voz-btn{
+    font-family:inherit; cursor:pointer; color:var(--ink);
+    background:rgba(79,214,224,.06); border:1px solid var(--line);
+    padding:7px 13px; border-radius:999px; font-size:12px; letter-spacing:.06em;
+    display:flex; align-items:center; gap:7px; transition:.2s;
+  }
+  .voz-btn:hover{ border-color:var(--faro); }
+  .voz-btn[aria-pressed="true"]{ border-color:var(--kairos); color:var(--kairos-2); background:rgba(240,194,75,.08); }
+  .live-badge{
+    color:var(--verde) !important; border:1px solid rgba(70,224,138,.3);
+    border-radius:999px; padding:3px 10px; font-size:10px; letter-spacing:.14em;
+    display:flex; align-items:center; gap:5px;
+  }
+  .live-badge::before{ content:""; width:6px; height:6px; border-radius:50%; background:var(--verde); box-shadow:0 0 6px var(--verde); animation:scan 2s linear infinite; }
+
+  /* shared panel */
+  .panel{
+    position:relative; background:linear-gradient(180deg, var(--panel), var(--panel-dim));
+    border:1px solid var(--line); border-radius:16px; padding:20px;
+    transition:transform .55s cubic-bezier(.2,.8,.2,1), opacity .55s ease, filter .55s ease, border-color .4s ease;
+  }
+  .eyebrow{ font-size:10.5px; letter-spacing:.22em; text-transform:uppercase; color:var(--muted); display:flex; align-items:center; gap:8px; }
+  .eyebrow b{ color:var(--ink); font-weight:600; letter-spacing:.16em; font-size:11px; }
+  .big{ font-family:'JetBrains Mono',monospace; font-weight:700; font-size:30px; margin-top:14px; letter-spacing:-.01em; }
+  .big .o2{ color:var(--muted); font-size:18px; }
+  .sub{ font-size:12.5px; color:var(--muted); margin-top:8px; line-height:1.5; }
+  .spark{ font-family:'JetBrains Mono',monospace; color:var(--faro); letter-spacing:2px; margin-top:10px; font-size:18px; }
+  .row{ display:flex; justify-content:space-between; font-family:'JetBrains Mono',monospace; font-size:12px; margin-top:7px; }
+  .row span:last-child{ color:var(--kairos-2); }
+  .panel.speaking{ animation:vibrate .9s ease-in-out infinite; }
+  .offline-banner{
+    grid-column:1/-1; padding:14px 18px; border-radius:12px;
+    border:1px solid rgba(240,194,75,.2); background:rgba(240,194,75,.04);
+    font-size:12px; color:var(--muted); letter-spacing:.05em; text-align:center;
+  }
+  .offline-banner b{ color:var(--kairos-2); }
+
+  /* desktop */
+  .view-desktop{ position:relative; z-index:1; flex:1; padding:26px 22px; }
+  .stage{ position:relative; max-width:1080px; margin:0 auto; }
+  .grid{ display:grid; grid-template-columns:repeat(3,1fr); gap:18px; }
+  .grid .panel{ min-height:150px; }
+  .stage.has-active .panel{ opacity:.34; filter:saturate(.55); transform:scale(.975); }
+  .stage.has-active .panel.active{ opacity:1; filter:none; transform:scale(1.03); border-color:rgba(240,194,75,.45); }
+  .focus-ring{
+    position:absolute; top:0; left:0; border-radius:18px; pointer-events:none; opacity:0;
+    box-shadow:0 0 0 1.5px var(--kairos), 0 0 28px rgba(240,194,75,.35), inset 0 0 24px rgba(240,194,75,.07);
+    transition:transform .6s cubic-bezier(.2,.85,.2,1), width .6s cubic-bezier(.2,.85,.2,1), height .6s cubic-bezier(.2,.85,.2,1), opacity .4s ease;
+    z-index:3;
+  }
+  .focus-ring.on{ opacity:1; }
+  .focus-ring::before,.focus-ring::after{ content:""; position:absolute; width:16px; height:16px; border:2px solid var(--faro); filter:drop-shadow(0 0 6px var(--faro)); }
+  .focus-ring::before{ top:-2px; left:-2px; border-right:none; border-bottom:none; border-radius:6px 0 0 0; }
+  .focus-ring::after{ bottom:-2px; right:-2px; border-left:none; border-top:none; border-radius:0 0 6px 0; }
+
+  /* phone */
+  .view-phone{ position:relative; z-index:1; flex:1; padding:18px 16px 0; display:flex; flex-direction:column; gap:14px; }
+  .hero{ min-height:200px; display:flex; flex-direction:column; justify-content:center; }
+  .hero.idle{ align-items:center; text-align:center; color:var(--muted); }
+  .hero.idle .crest-lg{ font-size:40px; filter:drop-shadow(0 0 16px rgba(240,194,75,.5)); animation:breathe 4s ease-in-out infinite; margin-bottom:14px; }
+  .hero .big{ font-size:42px; }
+  .hero .eyebrow{ font-size:11px; }
+  .hero.active-card{ border-color:rgba(240,194,75,.5); box-shadow:0 0 30px rgba(240,194,75,.12); }
+  .rail{ display:flex; gap:9px; overflow-x:auto; padding-bottom:4px; -webkit-overflow-scrolling:touch; }
+  .rail::-webkit-scrollbar{ height:0; }
+  .rail-item{
+    flex:0 0 auto; font-family:inherit; cursor:pointer; color:var(--muted);
+    background:rgba(201,212,230,.04); border:1px solid var(--line);
+    padding:9px 15px; border-radius:999px; font-size:12px; letter-spacing:.08em; white-space:nowrap; transition:.18s;
+  }
+  .rail-item[aria-pressed="true"]{ color:var(--kairos-2); border-color:rgba(240,194,75,.5); background:rgba(240,194,75,.08); }
+
+  /* kairos line */
+  .kairos-line{
+    padding:14px 16px; border-radius:12px; background:rgba(240,194,75,.05);
+    border:1px solid rgba(240,194,75,.18); display:flex; gap:12px; align-items:flex-start; min-height:30px;
+  }
+  .kairos-line .who{ color:var(--kairos); font-weight:700; font-size:12px; letter-spacing:.12em; white-space:nowrap; padding-top:2px; display:flex; align-items:center; gap:6px; }
+  .kairos-line .who .pulse{ width:7px; height:7px; border-radius:50%; background:var(--kairos); opacity:0; }
+  .kairos-line .who .pulse.on{ opacity:1; animation:pulse 1s ease-in-out infinite; }
+  .kairos-line .said{ font-size:14px; line-height:1.55; }
+  .kairos-line .said.empty{ color:var(--muted); }
+
+  /* footer */
+  footer{
+    position:relative; z-index:2; border-top:1px solid var(--line);
+    background:linear-gradient(0deg, rgba(13,19,32,.9), rgba(6,8,15,.4));
+    padding:16px 22px 20px; backdrop-filter:blur(6px); margin-top:14px;
+  }
+  .console{ max-width:1080px; margin:0 auto; }
+  .faro-read{ font-size:11px; letter-spacing:.16em; text-transform:uppercase; color:var(--faro); display:flex; align-items:center; gap:9px; margin-bottom:8px; }
+  .faro-read .tema{ color:var(--kairos-2); font-weight:700; }
+  .transcript{ font-family:'JetBrains Mono',monospace; font-size:13.5px; min-height:20px; opacity:.9; margin-bottom:14px; }
+  .transcript .ph{ color:var(--muted); }
+  .chips{ display:flex; flex-wrap:wrap; gap:9px; margin-bottom:14px; }
+  .chip{ font-family:inherit; cursor:pointer; color:var(--ink); background:rgba(201,212,230,.04); border:1px solid var(--line); padding:9px 14px; border-radius:999px; font-size:13px; transition:.18s; }
+  .chip:hover{ border-color:var(--faro); color:var(--faro-2); transform:translateY(-1px); }
+  .chip:focus-visible,.rail-item:focus-visible{ outline:2px solid var(--faro); outline-offset:2px; }
+  .input-row{ display:flex; gap:10px; }
+  .input-row input{ flex:1; font-family:inherit; font-size:14px; color:var(--ink); background:var(--void-2); border:1px solid var(--line); border-radius:12px; padding:13px 15px; }
+  .input-row input::placeholder{ color:var(--muted); }
+  .input-row input:focus{ outline:none; border-color:var(--faro); }
+  .talk{ font-family:inherit; cursor:pointer; background:rgba(240,194,75,.1); border:1px solid rgba(240,194,75,.4); color:var(--kairos-2); border-radius:12px; padding:0 16px; font-size:18px; }
+  .talk:hover{ background:rgba(240,194,75,.18); }
+  .novoice{ font-size:11px; color:var(--muted); margin-top:8px; display:none; }
+  .novoice.show{ display:block; }
+
+  .view-phone{ display:none; }
+  @media (max-width:760px){
+    .view-desktop{ display:none; }
+    .view-phone{ display:flex; }
+    header{ padding:13px 16px; }
+    .title{ font-size:14px; }
+    .stat{ font-size:10px; }
+    footer{ padding:14px 16px 18px; margin-top:6px; }
+    .chips{ display:none; }
+    .faro-read,.transcript{ display:none; }
+  }
+
+  @keyframes breathe{ 0%,100%{ transform:scale(1); opacity:.92 } 50%{ transform:scale(1.12); opacity:1 } }
+  @keyframes scan{ 0%{ opacity:.35 } 50%{ opacity:1 } 100%{ opacity:.35 } }
+  @keyframes pulse{ 0%,100%{ transform:scale(1); opacity:.5 } 50%{ transform:scale(1.5); opacity:1 } }
+  @keyframes vibrate{
+    0%,100%{ transform:translate(0,0) } 25%{ transform:translate(.7px,-.7px) }
+    50%{ transform:translate(-.6px,.6px) } 75%{ transform:translate(.6px,.5px) }
+  }
+  .grid .panel.speaking{ animation:vibrate-d .9s ease-in-out infinite; }
+  @keyframes vibrate-d{
+    0%,100%{ transform:scale(1.03) translate(0,0) } 25%{ transform:scale(1.035) translate(.6px,-.6px) }
+    50%{ transform:scale(1.03) translate(-.5px,.5px) } 75%{ transform:scale(1.035) translate(.5px,.4px) }
+  }
+  @media (prefers-reduced-motion:reduce){
+    *{ animation:none !important; }
+    .focus-ring,.panel{ transition:opacity .2s ease, transform .2s ease; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <span class="crest">&#x1F531;</span>
+  <div class="title">KAIROS <small>&#xB7; EL FARO</small></div>
+  <div class="status-cluster" id="statusCluster">
+    <span class="stat"><span class="dot k"></span> Kairos</span>
+    <span class="stat"><span class="dot f"></span> Faro</span>
+    <button class="voz-btn" id="vozToggle" aria-pressed="true">&#x1F3A4; Voz <span id="vozState">on</span></button>
+  </div>
+</header>
+
+<!-- VISTA COMPUTADORA -->
+<div class="view-desktop">
+  <div class="stage" id="stage">
+    <div class="focus-ring" id="ring"></div>
+    <div class="grid" id="grid"></div>
+  </div>
+</div>
+
+<!-- VISTA TELÉFONO -->
+<div class="view-phone">
+  <div class="panel hero idle" id="hero">
+    <div class="crest-lg">&#x1F531;</div>
+    <div>Kairos en l&#237;nea, capit&#225;n.<br>Preg&#250;ntame y te respondo.</div>
+  </div>
+  <div class="rail" id="rail"></div>
+  <div class="kairos-line">
+    <span class="who"><span class="pulse" id="pulseP"></span>KAIROS</span>
+    <span class="said empty" id="saidP">En l&#237;nea. Toca un tema o habla.</span>
+  </div>
+  <div class="input-row" style="margin-bottom:6px;">
+    <input id="inputP" type="text" placeholder="H&#225;blale a Kairos&#8230;" autocomplete="off" aria-label="H&#225;blale a Kairos">
+    <button class="talk" id="talkP" title="Hablar">&#x1F3A4;</button>
+  </div>
+  <div class="novoice" id="novoiceP">Si no escuchas a Kairos, abre este archivo en el navegador (el visor de la app a veces silencia el audio).</div>
+</div>
+
+<!-- CONSOLA -->
+<footer>
+  <div class="console">
+    <div class="faro-read">El Faro &#9656; tema:&nbsp;<span class="tema" id="tema">&#8212; en espera &#8212;</span></div>
+    <div class="transcript" id="transcript"><span class="ph">Habla, o toca una frase, y mira c&#243;mo se mueve el foco&#8230;</span></div>
+    <div class="chips" id="chips"></div>
+    <div class="input-row">
+      <input id="input" type="text" placeholder="Escribe como si le hablaras a Kairos&#8230; (ej. &#191;cu&#225;nto he gastado?)" autocomplete="off" aria-label="H&#225;blale a Kairos">
+    </div>
+    <div class="kairos-line" style="margin-top:16px;">
+      <span class="who"><span class="pulse" id="pulseD"></span>KAIROS &#9656;</span>
+      <span class="said empty" id="said">En l&#237;nea, capit&#225;n. Preg&#250;ntame y te respondo.</span>
+    </div>
+    <div class="novoice" id="novoiceD">Si no escuchas a Kairos, abre este archivo directo en el navegador &#8212; el visor a veces silencia el audio.</div>
+  </div>
+</footer>
+
+<script>
+(function(){
+  "use strict";
+
+  // Datos de demo (fallback si el Motor está offline o el VPS no tiene corte)
+  const DATA_FB = {
+    gasto:{
+      label:'GASTO', tag:'estimado · mes', short:'GASTO',
+      render:'<div class="eyebrow">◦ <b>GASTO</b> · estimado</div><div class="big">$817</div><div class="sub">Mes en curso · el grueso está en Fable-5</div>',
+      voz:'Llevas ochocientos diecisiete dólares estimados este mes, capitán. El grueso está en Fable cinco.',
+      kw:['gasto','gastado','gastar','gaste','dinero','costo','cuesta','dolares','dolar','presupuesto','caro','factura','cobro']
+    },
+    actividad:{
+      label:'ACTIVIDAD', tag:'7 días', short:'ACTIV.',
+      render:'<div class="eyebrow">◦ <b>ACTIVIDAD</b> · 7 días</div><div class="big">1.2k</div><div class="spark">▁▂▄▅▆▇█</div><div class="sub">mensajes · vienes subiendo</div>',
+      voz:'Vienes de tres días fuertes. Mil doscientos mensajes esta semana, la actividad va subiendo.',
+      kw:['actividad','activo','activa','mensajes','sesion','sesiones','dias','dia','semana','movimiento','productivo','trabaje','ocupado']
+    },
+    modelos:{
+      label:'MODELOS', tag:'', short:'MODELOS',
+      render:'<div class="eyebrow">◦ <b>MODELOS</b></div><div class="row"><span>fable-5</span><span>$612</span></div><div class="row"><span>sonnet-4-6</span><span>$138</span></div><div class="row"><span>opus-4-8</span><span>$67</span></div>',
+      voz:'Fable cinco domina tu gasto. A Opus lo usas poco y es caro, conviene cuidarlo.',
+      kw:['modelo','modelos','fable','sonnet','opus','haiku','token','tokens']
+    },
+    proyectos:{
+      label:'PROYECTOS', tag:'', short:'PROY.',
+      render:'<div class="eyebrow">◦ <b>PROYECTOS</b></div><div class="row"><span>USA Gastos Finales</span><span>$743</span></div><div class="row"><span>otros</span><span>$74</span></div><div class="sub">tu proyecto más activo</div>',
+      voz:'USA Gastos Finales se lleva casi todo el movimiento. Es tu proyecto más activo.',
+      kw:['proyecto','proyectos','gastos finales','usa','cuenta','negocio','canal']
+    },
+    skills:{
+      label:'SKILLS', tag:'', short:'SKILLS',
+      render:'<div class="eyebrow">◦ <b>SKILLS</b></div><div class="big">9<span class="o2"> / 15</span></div><div class="sub">activas · 6 dormidas esperando uso</div>',
+      voz:'Tienes nueve skills activas de quince. Seis están dormidas esperando uso.',
+      kw:['skill','skills','habilidad','habilidades','agente','agentes','herramienta','herramientas']
+    },
+    memoria:{
+      label:'MEMORIA', tag:'', short:'MEMORIA',
+      render:'<div class="eyebrow">◦ <b>MEMORIA</b></div><div class="big">42</div><div class="sub">fuentes · 3 sueños · todo en orden</div>',
+      voz:'Tu memoria tiene cuarenta y dos fuentes. Todo en orden, nada urgente.',
+      kw:['memoria','memorias','fuente','fuentes','recordar','sueno','suenos','conocimiento']
+    }
+  };
+
+  let DATA = JSON.parse(JSON.stringify(DATA_FB));
+  const ORDEN = ['gasto','actividad','modelos','proyectos','skills','memoria'];
+  const FRASES = [
+    '¿Cuánto he gastado este mes?',
+    '¿Cómo va mi actividad?',
+    '¿Qué modelo me sale más caro?',
+    '¿Cómo va USA Gastos Finales?',
+    '¿Qué skills estoy usando?',
+    '¿Cómo está mi memoria?'
+  ];
+
+  const $=id=>document.getElementById(id);
+  const stage=$('stage'), ring=$('ring'), grid=$('grid'), temaEl=$('tema'), transEl=$('transcript');
+  const said=$('said'), saidP=$('saidP'), chipsEl=$('chips'), input=$('input'), inputP=$('inputP');
+  const hero=$('hero'), rail=$('rail'), talkP=$('talkP');
+  const vozBtn=$('vozToggle'), vozState=$('vozState'), pulseD=$('pulseD'), pulseP=$('pulseP');
+
+  let vozOn=true, activa=null, speakTimer=null, debounce=null;
+
+  // Construir paneles (escritorio) + rail (teléfono)
+  ORDEN.forEach(sec=>{
+    const p=document.createElement('div'); p.className='panel'; p.dataset.sec=sec; p.innerHTML=DATA[sec].render;
+    grid.appendChild(p);
+    const r=document.createElement('button'); r.className='rail-item'; r.type='button'; r.dataset.sec=sec;
+    r.textContent=DATA[sec].short; r.setAttribute('aria-pressed','false');
+    r.addEventListener('click',()=>{ unlock(); activar(sec,'('+DATA[sec].label.toLowerCase()+')'); });
+    rail.appendChild(r);
+  });
+  const panels=Array.from(grid.querySelectorAll('.panel'));
+  const rails=Array.from(rail.querySelectorAll('.rail-item'));
+
+  FRASES.forEach(f=>{
+    const b=document.createElement('button'); b.className='chip'; b.type='button'; b.textContent=f;
+    b.addEventListener('click',()=>{ unlock(); input.value=''; activar(clasificar(f),f); });
+    chipsEl.appendChild(b);
+  });
+
+  function norm(s){ return s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,''); }
+  function clasificar(texto){
+    const t=norm(texto); let best=null,bs=0;
+    for(const sec in DATA){ let s=0; for(const k of DATA[sec].kw){ if(t.includes(norm(k))) s++; } if(s>bs){ bs=s; best=sec; } }
+    return bs>0?best:null;
+  }
+
+  function moverFoco(sec){
+    const p=panels.find(x=>x.dataset.sec===sec); if(!p) return;
+    const sr=stage.getBoundingClientRect(), pr=p.getBoundingClientRect(), pad=6;
+    ring.style.width=(pr.width+pad*2)+'px'; ring.style.height=(pr.height+pad*2)+'px';
+    ring.style.transform='translate('+(pr.left-sr.left-pad)+'px, '+(pr.top-sr.top-pad)+'px)';
+    ring.classList.add('on');
+  }
+
+  function activar(sec, frase){
+    if(frase){ transEl.innerHTML='«'+frase+'»'; }
+    if(!sec){ temaEl.textContent='— sin tema claro —'; return; }
+    activa=sec; temaEl.textContent=DATA[sec].label;
+
+    stage.classList.add('has-active');
+    panels.forEach(p=>{ p.classList.toggle('active',p.dataset.sec===sec); p.classList.remove('speaking'); });
+    moverFoco(sec);
+    const dpanel=panels.find(p=>p.dataset.sec===sec);
+
+    hero.classList.remove('idle'); hero.classList.add('active-card');
+    hero.innerHTML=DATA[sec].render;
+    rails.forEach(r=>r.setAttribute('aria-pressed', String(r.dataset.sec===sec)));
+    const active=rails.find(r=>r.dataset.sec===sec);
+    if(active) active.scrollIntoView({inline:'center',block:'nearest',behavior:'smooth'});
+
+    const linea=DATA[sec].voz;
+    said.textContent=linea; said.classList.remove('empty');
+    saidP.textContent=linea; saidP.classList.remove('empty');
+
+    clearTimeout(speakTimer);
+    if(dpanel) dpanel.classList.add('speaking');
+    hero.classList.add('speaking');
+    pulseD.classList.add('on'); pulseP.classList.add('on');
+    const stop=()=>{
+      if(dpanel) dpanel.classList.remove('speaking');
+      hero.classList.remove('speaking');
+      pulseD.classList.remove('on'); pulseP.classList.remove('on');
+    };
+    hablar(linea, stop);
+    speakTimer=setTimeout(stop, 4500);
+  }
+
+  // Voz (Web Speech API — gratis, sin API key)
+  let esVoice=null, unlocked=false;
+  function loadVoices(){
+    if(!('speechSynthesis' in window)) return;
+    const vs=speechSynthesis.getVoices();
+    esVoice=vs.find(v=>/^es(-|_)?/i.test(v.lang))||vs.find(v=>/spanish|español/i.test(v.name))||null;
+  }
+  if('speechSynthesis' in window){ loadVoices(); speechSynthesis.onvoiceschanged=loadVoices; }
+  else{ document.querySelectorAll('.novoice').forEach(n=>n.classList.add('show')); }
+
+  function unlock(){
+    if(unlocked||!('speechSynthesis' in window)) return;
+    try{ const u=new SpeechSynthesisUtterance(' '); u.volume=0; speechSynthesis.speak(u); }catch(e){}
+    unlocked=true;
+  }
+  function hablar(texto, onEnd){
+    if(!vozOn||!('speechSynthesis' in window)){ if(onEnd) setTimeout(onEnd,2800); return; }
+    try{
+      speechSynthesis.cancel();
+      if(!esVoice) loadVoices();
+      const u=new SpeechSynthesisUtterance(texto);
+      u.lang='es-ES'; u.rate=1.0; u.pitch=.95; u.volume=1;
+      if(esVoice) u.voice=esVoice;
+      let done=false;
+      const fin=()=>{ if(done) return; done=true; if(onEnd) onEnd(); };
+      u.onend=fin; u.onerror=fin;
+      speechSynthesis.speak(u);
+      setTimeout(fin, Math.max(3000, texto.length*70));
+    }catch(e){ if(onEnd) onEnd(); }
+  }
+
+  vozBtn.addEventListener('click',()=>{
+    vozOn=!vozOn;
+    vozBtn.setAttribute('aria-pressed',String(vozOn));
+    vozState.textContent=vozOn?'on':'off';
+    if(!vozOn && 'speechSynthesis' in window) speechSynthesis.cancel(); else unlock();
+  });
+
+  function bindInput(el){
+    el.addEventListener('input',()=>{
+      const v=el.value.trim(); if(!v) return;
+      transEl.innerHTML='«'+v+'»';
+      clearTimeout(debounce);
+      debounce=setTimeout(()=>{ const s=clasificar(v); if(s) activar(s,v); else temaEl.textContent='— sin tema claro —'; }, 900);
+    });
+    el.addEventListener('keydown',e=>{
+      if(e.key==='Enter'){ unlock(); clearTimeout(debounce); const v=el.value.trim(); if(v) activar(clasificar(v),v); }
+    });
+  }
+  bindInput(input); bindInput(inputP);
+  talkP.addEventListener('click',()=>{ unlock(); inputP.focus(); });
+
+  document.addEventListener('pointerdown', unlock, {passive:true});
+  window.addEventListener('resize',()=>{ if(activa) moverFoco(activa); });
+
+  // ── Datos vivos del VPS (/data) ───────────────────────────────────────────
+  const BARS = '▁▂▃▄▅▆▇█';
+
+  function fmtCost(n){
+    n=Number(n)||0;
+    if(n>=1000) return '$'+n.toLocaleString('en-US',{maximumFractionDigits:0});
+    if(n>=1)    return '$'+n.toFixed(0);
+    return '$'+n.toFixed(2);
+  }
+  function fmtN(n){
+    n=Number(n)||0;
+    if(n>=1e6) return (n/1e6).toFixed(1)+'M';
+    if(n>=1000) return (n/1000).toFixed(1)+'k';
+    return String(Math.round(n));
+  }
+
+  function mapearVivos(d){
+    const mu    = Array.isArray(d.modelUsage)     ? d.modelUsage     : [];
+    const daily = Array.isArray(d.daily)          ? d.daily          : [];
+    const rp    = Array.isArray(d.recentProjects) ? d.recentProjects : [];
+    const sk    = (d.skills && Array.isArray(d.skills.active)) ? d.skills.active : [];
+    const memS  = (d.memory && d.memory.stats) || {};
+    const s     = d.summary || {};
+
+    const cost       = mu.reduce((a,m)=>a+(m.cost_usd||0), 0);
+    const msgs       = s.totalAssistantMessages || 0;
+    const daysActive = daily.filter(x=>(x.messages||0)>0).length;
+    const sortedMu   = mu.slice().sort((a,b)=>(b.cost_usd||0)-(a.cost_usd||0));
+    const topModel   = sortedMu[0] || {};
+    const topName    = (topModel.model||'').replace(/^claude-/,'').replace(/-/g,' ');
+
+    const last7 = daily.slice(-7);
+    const maxM  = Math.max(1, ...last7.map(x=>x.messages||0));
+    const spark = last7.map(x=>{ const m=x.messages||0; return BARS[Math.round(m/maxM*7)]||'▁'; }).join('');
+
+    const modelRows = sortedMu.slice(0,3)
+      .map(m=>'<div class="row"><span>'+m.model.replace(/^claude-/,'')+'</span><span>'+fmtCost(m.cost_usd||0)+'</span></div>')
+      .join('') || '<div class="sub">Sin datos de modelos</div>';
+
+    const topProj = rp.slice().sort((a,b)=>(b.messages||0)-(a.messages||0));
+    const projRows = topProj.slice(0,2)
+      .map(p=>'<div class="row"><span>'+p.displayName+'</span><span>'+fmtN(p.messages||0)+'</span></div>')
+      .join('');
+
+    const skillsN  = sk.length;
+    const memFiles = memS.totalFiles || 0;
+    const mem7d    = memS.activeLast7d || 0;
+
+    return {
+      gasto:{
+        ...DATA_FB.gasto,
+        render:'<div class="eyebrow">◦ <b>GASTO</b> · estimado</div><div class="big">'+fmtCost(cost)+'</div><div class="sub">Mes en curso · el grueso en '+topName+'</div>',
+        voz:'Llevas '+fmtCost(cost)+' estimados este mes, capitán. El grueso está en '+topName+'.'
+      },
+      actividad:{
+        ...DATA_FB.actividad,
+        render:'<div class="eyebrow">◦ <b>ACTIVIDAD</b> · 7 días</div><div class="big">'+fmtN(msgs)+'</div><div class="spark">'+spark+'</div><div class="sub">mensajes · '+daysActive+' días activos</div>',
+        voz:'Llevas '+fmtN(msgs)+' mensajes en total. '+daysActive+' días activos en el período.'
+      },
+      modelos:{
+        ...DATA_FB.modelos,
+        render:'<div class="eyebrow">◦ <b>MODELOS</b></div>'+modelRows,
+        voz:topName+' domina tu gasto. Cuida los modelos más caros, capitán.'
+      },
+      proyectos:{
+        ...DATA_FB.proyectos,
+        render:'<div class="eyebrow">◦ <b>PROYECTOS</b></div>'+projRows+'<div class="sub">'+(topProj[0]?topProj[0].displayName+' · tu proyecto más activo':'Sin proyectos recientes')+'</div>',
+        voz:topProj[0]?topProj[0].displayName+' se lleva casi todo el movimiento. Es tu proyecto más activo.':'Sin proyectos recientes registrados.'
+      },
+      skills:{
+        ...DATA_FB.skills,
+        render:'<div class="eyebrow">◦ <b>SKILLS</b></div><div class="big">'+skillsN+'</div><div class="sub">activas en el sistema</div>',
+        voz:'Tienes '+skillsN+' skills activas en el sistema, capitán.'
+      },
+      memoria:{
+        ...DATA_FB.memoria,
+        render:'<div class="eyebrow">◦ <b>MEMORIA</b></div><div class="big">'+memFiles+'</div><div class="sub">archivos · '+mem7d+' activos 7d · todo en orden</div>',
+        voz:'Tu memoria tiene '+memFiles+' archivos. '+mem7d+' activos en los últimos 7 días. Todo en orden.'
+      }
+    };
+  }
+
+  function actualizarPaneles(){
+    panels.forEach(p=>{
+      const sec=p.dataset.sec;
+      if(DATA[sec]) p.innerHTML=DATA[sec].render;
+    });
+    if(activa && hero && !hero.classList.contains('idle')){
+      hero.innerHTML=DATA[activa].render;
+      said.textContent=DATA[activa].voz;
+      saidP.textContent=DATA[activa].voz;
+    }
+  }
+
+  function marcarVivo(){
+    const cluster=$('statusCluster');
+    if(!cluster||cluster.querySelector('.live-badge')) return;
+    const b=document.createElement('span');
+    b.className='stat live-badge';
+    b.textContent='VIVO';
+    cluster.insertBefore(b, cluster.firstChild);
+  }
+
+  async function cargarDatosVivos(){
+    try{
+      const r=await fetch('/data',{cache:'no-store'});
+      if(!r.ok) return;
+      const d=await r.json();
+      if(d.motorOffline) return;
+      DATA=mapearVivos(d);
+      actualizarPaneles();
+      marcarVivo();
+    }catch(e){
+      // silencioso — queda con datos de demo
+    }
+  }
+
+  cargarDatosVivos();
+  setInterval(cargarDatosVivos, 5*60*1000); // refresca cada 5 min
+})();
+</script>
+</body>
+</html>

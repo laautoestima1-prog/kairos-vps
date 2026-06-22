@@ -1,0 +1,8 @@
+# Nunca subir a la nube/git:
+node_modules/
+.env
+.env.*
+!.env.example
+data/
+*.tmp.*
+*.log
